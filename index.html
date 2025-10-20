@@ -1,0 +1,880 @@
+<!doctype html>
+<html lang="pt-BR" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CuidaMed - Plataforma de Gestão de Pacientes</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <style>
+        body {
+            box-sizing: border-box;
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(162, 212, 233, 0.3);
+        }
+        
+        .notification-badge {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .primary-bg { background-color: #A2D4E9; }
+        .secondary-bg { background-color: #FFF4F6; }
+        .primary-text { color: #A2D4E9; }
+        .secondary-text { color: #FFF4F6; }
+        
+        .progress-bar {
+            background: linear-gradient(90deg, #A2D4E9 0%, #FFF4F6 100%);
+            height: 8px;
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+        
+        .achievement-badge {
+            background: linear-gradient(135deg, #A2D4E9 0%, #FFF4F6 100%);
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+        
+        @keyframes glow {
+            from { box-shadow: 0 0 5px rgba(162, 212, 233, 0.5); }
+            to { box-shadow: 0 0 20px rgba(162, 212, 233, 0.8); }
+        }
+        
+        .validation-error {
+            color: #ef4444;
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+        
+        .validation-success {
+            color: #10b981;
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+        
+        .input-valid {
+            border-color: #10b981;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+        }
+        
+        .input-invalid {
+            border-color: #ef4444;
+            box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
+        }
+
+        .sidebar-nav-item.active {
+            background-color: #dbeafe;
+            color: #1d4ed8;
+            border: 1px solid #93c5fd;
+        }
+    </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body class="h-full bg-gray-50">
+  <div id="app" class="min-h-full"><!-- Login/Register Screen -->
+   <div id="auth-screen" class="min-h-screen bg-gradient-to-br from-blue-50 to-pink-50 flex items-center justify-center p-4" style="background: linear-gradient(135deg, #A2D4E9 0%, #FFF4F6 100%);">
+    <div class="max-w-md w-full bg-white rounded-xl shadow-lg p-8">
+     <div class="text-center mb-8">
+      <h1 id="platform-name" class="text-3xl font-bold text-blue-600 mb-2">CuidaMed</h1>
+      <p class="text-gray-600">Plataforma de Cuidados Integrados</p>
+     </div><!-- Login Form -->
+     <div id="login-form" class="space-y-6">
+      <h2 class="text-2xl font-bold text-gray-900 text-center">Entrar</h2>
+      <form id="login-form-element" class="space-y-4">
+       <div><label for="login-email" class="block text-sm font-medium text-gray-700 mb-2">Email</label> <input type="email" id="login-email" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" required>
+        <div id="login-email-error" class="validation-error hidden">
+         Por favor, insira um email válido
+        </div>
+       </div>
+       <div><label for="login-password" class="block text-sm font-medium text-gray-700 mb-2">Senha</label> <input type="password" id="login-password" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" required>
+        <div id="login-password-error" class="validation-error hidden">
+         Senha deve ter pelo menos 6 caracteres
+        </div>
+       </div>
+       <div><label for="login-role" class="block text-sm font-medium text-gray-700 mb-2">Tipo de Usuário</label> <select id="login-role" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" required> <option value="">Selecione...</option> <option value="medico">Médico</option> <option value="cuidador">Cuidador</option> <option value="paciente">Paciente</option> </select>
+       </div><button type="submit" class="w-full text-white py-3 px-4 rounded-lg font-medium transition-colors" style="background-color: #A2D4E9;"> Entrar </button>
+      </form>
+      <div class="text-center"><button onclick="showRegisterForm()" class="text-blue-600 hover:text-blue-800 font-medium"> Não tem conta? Cadastre-se </button>
+      </div>
+     </div><!-- Register Form -->
+     <div id="register-form" class="space-y-6 hidden">
+      <h2 class="text-2xl font-bold text-gray-900 text-center">Cadastrar</h2>
+      <form id="register-form-element" class="space-y-4">
+       <div><label for="register-name" class="block text-sm font-medium text-gray-700 mb-2">Nome Completo</label> <input type="text" id="register-name" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" required>
+       </div>
+       <div><label for="register-email" class="block text-sm font-medium text-gray-700 mb-2">Email</label> <input type="email" id="register-email" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" required>
+        <div id="register-email-error" class="validation-error hidden">
+         Por favor, insira um email válido
+        </div>
+        <div id="register-email-success" class="validation-success hidden">
+         ✓ Email válido
+        </div>
+       </div>
+       <div><label for="register-password" class="block text-sm font-medium text-gray-700 mb-2">Senha</label> <input type="password" id="register-password" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" required>
+        <div id="register-password-error" class="validation-error hidden">
+         Senha deve ter pelo menos 8 caracteres, incluindo maiúscula, minúscula e número
+        </div>
+        <div id="register-password-success" class="validation-success hidden">
+         ✓ Senha forte
+        </div>
+       </div>
+       <div><label for="register-password-confirm" class="block text-sm font-medium text-gray-700 mb-2">Confirmar Senha</label> <input type="password" id="register-password-confirm" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" required>
+        <div id="register-password-confirm-error" class="validation-error hidden">
+         As senhas não coincidem
+        </div>
+        <div id="register-password-confirm-success" class="validation-success hidden">
+         ✓ Senhas coincidem
+        </div>
+       </div>
+       <div><label for="register-role" class="block text-sm font-medium text-gray-700 mb-2">Tipo de Usuário</label> <select id="register-role" onchange="handleRoleChange()" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" required> <option value="">Selecione...</option> <option value="medico">Médico</option> <option value="cuidador">Cuidador</option> <option value="paciente">Paciente</option> </select>
+       </div><!-- Campos específicos para médico -->
+       <div id="medico-fields" class="hidden space-y-4">
+        <div><label for="crm" class="block text-sm font-medium text-gray-700 mb-2">CRM</label> <input type="text" id="crm" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+        </div>
+        <div><label for="especialidade" class="block text-sm font-medium text-gray-700 mb-2">Especialidade</label> <input type="text" id="especialidade" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+        </div>
+       </div><!-- Campos específicos para paciente -->
+       <div id="paciente-fields" class="hidden space-y-4">
+        <div><label for="data-nascimento" class="block text-sm font-medium text-gray-700 mb-2">Data de Nascimento</label> <input type="date" id="data-nascimento" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+        </div>
+        <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+         <h4 class="text-sm font-medium text-gray-700 mb-3">Possui alguma deficiência?</h4>
+         <div class="space-y-2"><label class="flex items-center space-x-3"> <input type="checkbox" id="sindrome-down" onchange="handleDeficiencyChange()" class="h-4 w-4 text-blue-600 rounded"> <span class="text-sm text-gray-700">Síndrome de Down</span> </label> <label class="flex items-center space-x-3"> <input type="checkbox" id="deficiencia-visual" onchange="handleDeficiencyChange()" class="h-4 w-4 text-blue-600 rounded"> <span class="text-sm text-gray-700">Deficiência Visual</span> </label> <label class="flex items-center space-x-3"> <input type="checkbox" id="deficiencia-auditiva" onchange="handleDeficiencyChange()" class="h-4 w-4 text-blue-600 rounded"> <span class="text-sm text-gray-700">Deficiência Auditiva</span> </label> <label class="flex items-center space-x-3"> <input type="checkbox" id="deficiencia-motora" onchange="handleDeficiencyChange()" class="h-4 w-4 text-blue-600 rounded"> <span class="text-sm text-gray-700">Deficiência Motora</span> </label> <label class="flex items-center space-x-3"> <input type="checkbox" id="deficiencia-intelectual" onchange="handleDeficiencyChange()" class="h-4 w-4 text-blue-600 rounded"> <span class="text-sm text-gray-700">Deficiência Intelectual</span> </label> <label class="flex items-center space-x-3"> <input type="checkbox" id="autismo" onchange="handleDeficiencyChange()" class="h-4 w-4 text-blue-600 rounded"> <span class="text-sm text-gray-700">Transtorno do Espectro Autista (TEA)</span> </label> <label class="flex items-center space-x-3"> <input type="checkbox" id="deficiencia-multipla" onchange="handleDeficiencyChange()" class="h-4 w-4 text-blue-600 rounded"> <span class="text-sm text-gray-700">Deficiência Múltipla</span> </label> <label class="flex items-center space-x-3"> <input type="checkbox" id="outras-deficiencias" onchange="handleDeficiencyChange()" class="h-4 w-4 text-blue-600 rounded"> <span class="text-sm text-gray-700">Outras deficiências</span> </label>
+         </div>
+         <p class="text-xs text-gray-600 mt-3">Marque as opções aplicáveis para ativar recursos de acessibilidade especiais</p>
+        </div><!-- Campo para especificar outras deficiências -->
+        <div id="outras-deficiencias-field" class="hidden"><label for="outras-deficiencias-desc" class="block text-sm font-medium text-gray-700 mb-2">Especifique outras deficiências</label> <textarea id="outras-deficiencias-desc" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 h-20" placeholder="Descreva outras deficiências ou condições especiais"></textarea>
+        </div><!-- Campos específicos para deficiências -->
+        <div id="deficiency-fields" class="hidden space-y-4 bg-blue-50 border border-blue-200 rounded-lg p-4">
+         <h4 class="font-medium text-blue-900">Informações de Segurança</h4>
+         <div><label for="contato-emergencia" class="block text-sm font-medium text-gray-700 mb-2">Contato de Emergência</label> <input type="text" id="contato-emergencia" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Nome e telefone">
+         </div>
+         <div><label for="endereco-casa" class="block text-sm font-medium text-gray-700 mb-2">Endereço de Casa</label> <textarea id="endereco-casa" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 h-20" placeholder="Endereço completo"></textarea>
+         </div>
+         <div><label for="medicamentos-uso" class="block text-sm font-medium text-gray-700 mb-2">Medicamentos em Uso</label> <textarea id="medicamentos-uso" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 h-20" placeholder="Liste os medicamentos"></textarea>
+         </div>
+         <div><label for="alergias" class="block text-sm font-medium text-gray-700 mb-2">Alergias</label> <textarea id="alergias" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 h-20" placeholder="Alergias conhecidas"></textarea>
+         </div>
+        </div>
+       </div><!-- Campos específicos para cuidador -->
+       <div id="cuidador-fields" class="hidden space-y-4">
+        <div><label for="telefone" class="block text-sm font-medium text-gray-700 mb-2">Telefone</label> <input type="tel" id="telefone" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+        </div>
+        <div><label for="relacao-paciente" class="block text-sm font-medium text-gray-700 mb-2">Relação com o Paciente</label> <select id="relacao-paciente" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"> <option value="">Selecione...</option> <option value="familiar">Familiar</option> <option value="cuidador-profissional">Cuidador Profissional</option> <option value="amigo">Amigo</option> <option value="outro">Outro</option> </select>
+        </div>
+       </div><button type="submit" class="w-full text-white py-3 px-4 rounded-lg font-medium transition-colors" style="background-color: #A2D4E9;"> Cadastrar </button>
+      </form>
+      <div class="text-center"><button onclick="showLoginForm()" class="text-blue-600 hover:text-blue-800 font-medium"> Já tem conta? Faça login </button>
+      </div>
+     </div>
+    </div>
+   </div><!-- Main App (Hidden initially) -->
+   <div id="main-app" class="hidden flex h-screen bg-gray-50"><!-- Sidebar -->
+    <div class="w-64 bg-white shadow-lg flex flex-col"><!-- Logo e Perfil -->
+     <div class="p-6 border-b border-gray-200">
+      <div class="flex items-center space-x-3 mb-4">
+       <div class="h-10 w-10 rounded-lg flex items-center justify-center text-white font-bold text-lg" style="background-color: #A2D4E9;">
+        C
+       </div>
+       <h1 id="sidebar-platform-name" class="text-xl font-bold text-gray-900">CuidaMed</h1>
+      </div>
+      <div class="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100" onclick="showSection('profile')">
+       <div id="sidebar-user-avatar" class="h-10 w-10 bg-blue-500 rounded-full flex items-center justify-center"><span class="text-white text-sm font-medium">U</span>
+       </div>
+       <div class="flex-1 min-w-0">
+        <p id="sidebar-user-name" class="text-sm font-medium text-gray-900 truncate">Usuário</p>
+        <p id="sidebar-user-role" class="text-xs text-gray-500 truncate">Paciente</p>
+       </div>
+      </div>
+     </div><!-- Navegação -->
+     <nav class="flex-1 px-4 py-6 space-y-2 overflow-y-auto" id="sidebar-navigation"><!-- Navigation items will be populated based on user role -->
+     </nav><!-- Rodapé da Sidebar -->
+     <div class="p-4 border-t border-gray-200 space-y-2"><!-- Crachá Digital (para usuários com deficiência) -->
+      <div id="sidebar-digital-badge" class="hidden"><button onclick="showDigitalBadge()" class="w-full flex items-center space-x-3 px-3 py-2 text-sm text-yellow-800 bg-yellow-50 hover:bg-yellow-100 rounded-lg border border-yellow-200"> <span>🆔</span> <span>Meu Crachá</span> </button>
+      </div><button onclick="showSupportModal()" class="w-full flex items-center space-x-3 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-lg">
+       <svg class="h-4 w-4" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192L5.636 18.364M12 2.25a9.75 9.75 0 11-9.75 9.75A9.75 9.75 0 0112 2.25z" />
+       </svg><span>Suporte</span> </button> <button onclick="showSettingsModal()" class="w-full flex items-center space-x-3 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-lg">
+       <svg class="h-4 w-4" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /> <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+       </svg><span>Configurações</span> </button> <button onclick="logout()" class="w-full flex items-center space-x-3 px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-lg">
+       <svg class="h-4 w-4" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+       </svg><span>Sair</span> </button>
+     </div>
+    </div><!-- Main Content Area -->
+    <div class="flex-1 flex flex-col overflow-hidden"><!-- Top Header -->
+     <header class="bg-white shadow-sm border-b border-gray-200 px-6 py-4">
+      <div class="flex justify-between items-center">
+       <div>
+        <h2 id="page-title" class="text-2xl font-bold text-gray-900">Dashboard</h2>
+        <p id="page-subtitle" class="text-sm text-gray-600 mt-1">Bem-vindo à sua plataforma de cuidados</p>
+       </div>
+       <div class="flex items-center space-x-4"><!-- Notifications -->
+        <div class="relative"><button class="p-2 text-gray-400 hover:text-gray-500 relative">
+          <svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-5 5v-5z" /> <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M9 11h.01" />
+          </svg><span id="notification-count" class="notification-badge absolute -top-1 -right-1 h-5 w-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">0</span> </button>
+        </div><!-- Quick Actions -->
+        <div class="flex space-x-2" id="header-quick-actions"><!-- Quick action buttons will be populated based on user role -->
+        </div>
+       </div>
+      </div>
+     </header><!-- Main Content -->
+     <main class="flex-1 overflow-y-auto p-6"><!-- Dashboard Section -->
+      <div id="dashboard-section" class="section">
+       <div class="mb-8">
+        <h2 class="text-3xl font-bold text-gray-900">Dashboard</h2>
+        <p id="welcome-message" class="mt-2 text-gray-600">Bem-vindo à sua plataforma de cuidados</p>
+       </div><!-- Stats Cards -->
+       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8" id="dashboard-stats"><!-- Stats will be populated based on user role -->
+       </div><!-- Recent Activity -->
+       <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <div class="bg-white rounded-lg shadow">
+         <div class="p-6 border-b border-gray-200">
+          <h3 class="text-lg font-medium text-gray-900">Atividades Recentes</h3>
+         </div>
+         <div class="p-6">
+          <div id="recent-activities" class="space-y-4">
+           <div class="flex items-center space-x-3">
+            <div class="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center"><span class="text-blue-600 text-sm">💊</span>
+            </div>
+            <div>
+             <p class="text-sm font-medium text-gray-900">Medicamento tomado</p>
+             <p class="text-xs text-gray-500">Há 2 horas</p>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="bg-white rounded-lg shadow">
+         <div class="p-6 border-b border-gray-200">
+          <h3 class="text-lg font-medium text-gray-900">Próximas Consultas</h3>
+         </div>
+         <div class="p-6">
+          <div id="upcoming-appointments" class="space-y-4">
+           <div class="flex items-center space-x-3">
+            <div class="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center"><span class="text-green-600 text-sm">📅</span>
+            </div>
+            <div>
+             <p class="text-sm font-medium text-gray-900">Consulta com Dr. Silva</p>
+             <p class="text-xs text-gray-500">Amanhã às 14:00</p>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+       </div>
+      </div><!-- Profile Section -->
+      <div id="profile-section" class="section hidden">
+       <div class="mb-8">
+        <h2 class="text-3xl font-bold text-gray-900">Meu Perfil</h2>
+        <p class="mt-2 text-gray-600">Gerencie suas informações pessoais e configurações</p>
+       </div>
+       <div class="bg-white rounded-lg shadow p-6">
+        <div id="profile-content">
+         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div><label class="block text-sm font-medium text-gray-700 mb-2">Nome</label>
+           <p class="text-gray-900" id="profile-name">Usuário</p>
+          </div>
+          <div><label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+           <p class="text-gray-900" id="profile-email">usuario@email.com</p>
+          </div>
+          <div><label class="block text-sm font-medium text-gray-700 mb-2">Tipo de Usuário</label>
+           <p class="text-gray-900" id="profile-role">Paciente</p>
+          </div>
+         </div>
+        </div>
+       </div>
+      </div><!-- Other sections would go here -->
+      <div id="patients-section" class="section hidden">
+       <h2 class="text-3xl font-bold text-gray-900 mb-8">Gestão de Pacientes</h2>
+       <div class="bg-white rounded-lg shadow p-6">
+        <p class="text-gray-600">Funcionalidade em desenvolvimento...</p>
+       </div>
+      </div>
+      <div id="appointments-section" class="section hidden">
+       <h2 class="text-3xl font-bold text-gray-900 mb-8">Agenda de Consultas</h2>
+       <div class="bg-white rounded-lg shadow p-6">
+        <p class="text-gray-600">Funcionalidade em desenvolvimento...</p>
+       </div>
+      </div>
+      <div id="medications-section" class="section hidden">
+       <h2 class="text-3xl font-bold text-gray-900 mb-8">Gestão de Medicamentos</h2>
+       <div class="bg-white rounded-lg shadow p-6">
+        <p class="text-gray-600">Funcionalidade em desenvolvimento...</p>
+       </div>
+      </div>
+      <div id="reports-section" class="section hidden">
+       <h2 class="text-3xl font-bold text-gray-900 mb-8">Relatórios e Sintomas</h2>
+       <div class="bg-white rounded-lg shadow p-6">
+        <p class="text-gray-600">Funcionalidade em desenvolvimento...</p>
+       </div>
+      </div>
+      <div id="education-section" class="section hidden">
+       <h2 class="text-3xl font-bold text-gray-900 mb-8">Educação em Saúde</h2>
+       <div class="bg-white rounded-lg shadow p-6">
+        <p class="text-gray-600">Funcionalidade em desenvolvimento...</p>
+       </div>
+      </div>
+     </main>
+    </div>
+   </div><!-- Support Modal -->
+   <div id="support-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden z-50">
+    <div class="flex items-center justify-center min-h-screen p-4">
+     <div class="bg-white rounded-lg shadow-xl max-w-md w-full">
+      <div class="p-6 border-b border-gray-200">
+       <div class="flex justify-between items-center">
+        <h3 class="text-lg font-medium text-gray-900">🆘 Suporte</h3><button onclick="closeSupportModal()" class="text-gray-400 hover:text-gray-600">
+         <svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+         </svg></button>
+       </div>
+      </div>
+      <div class="p-6">
+       <p class="text-gray-600">Entre em contato conosco através do email: suporte@cuidamed.com</p>
+      </div>
+     </div>
+    </div>
+   </div><!-- Settings Modal -->
+   <div id="settings-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden z-50">
+    <div class="flex items-center justify-center min-h-screen p-4">
+     <div class="bg-white rounded-lg shadow-xl max-w-md w-full">
+      <div class="p-6 border-b border-gray-200">
+       <div class="flex justify-between items-center">
+        <h3 class="text-lg font-medium text-gray-900">⚙️ Configurações</h3><button onclick="closeSettingsModal()" class="text-gray-400 hover:text-gray-600">
+         <svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+         </svg></button>
+       </div>
+      </div>
+      <div class="p-6">
+       <p class="text-gray-600">Configurações em desenvolvimento...</p>
+      </div>
+     </div>
+    </div>
+   </div>
+  </div>
+  <script>
+        // Configuration object
+        const defaultConfig = {
+            platform_name: "CuidaMed",
+            welcome_message: "Bem-vindo à sua plataforma de cuidados",
+            support_contact: "suporte@cuidamed.com"
+        };
+
+        // Sidebar navigation configuration
+        const sidebarConfig = {
+            paciente: [
+                { id: 'dashboard', icon: '🏠', label: 'Início', section: 'dashboard' },
+                { id: 'profile', icon: '👤', label: 'Meu Perfil', section: 'profile' },
+                { id: 'reports', icon: '❤️', label: 'Minha Saúde', section: 'reports' },
+                { id: 'appointments', icon: '📅', label: 'Agenda', section: 'appointments' },
+                { id: 'medications', icon: '💊', label: 'Medicamentos', section: 'medications' },
+                { id: 'education', icon: '📚', label: 'Conteúdos Educacionais', section: 'education' }
+            ],
+            medico: [
+                { id: 'dashboard', icon: '🏠', label: 'Início', section: 'dashboard' },
+                { id: 'patients', icon: '👥', label: 'Meus Pacientes', section: 'patients' },
+                { id: 'appointments', icon: '📅', label: 'Agenda', section: 'appointments' },
+                { id: 'medications', icon: '💊', label: 'Medicamentos', section: 'medications' },
+                { id: 'reports', icon: '📊', label: 'Relatórios', section: 'reports' },
+                { id: 'education', icon: '📚', label: 'Educação', section: 'education' }
+            ],
+            cuidador: [
+                { id: 'dashboard', icon: '🏠', label: 'Início', section: 'dashboard' },
+                { id: 'patients', icon: '👥', label: 'Meus Pacientes', section: 'patients' },
+                { id: 'appointments', icon: '📅', label: 'Agenda', section: 'appointments' },
+                { id: 'medications', icon: '💊', label: 'Medicamentos', section: 'medications' },
+                { id: 'reports', icon: '📝', label: 'Relatar Sintomas', section: 'reports' },
+                { id: 'education', icon: '📚', label: 'Conteúdos Educacionais', section: 'education' }
+            ]
+        };
+
+        // Dashboard stats configuration
+        const dashboardStatsConfig = {
+            paciente: [
+                { icon: '💊', label: 'Meus Medicamentos', value: 3, color: 'blue' },
+                { icon: '📅', label: 'Próximas Consultas', value: 2, color: 'green' },
+                { icon: '⏰', label: 'Lembretes Hoje', value: 5, color: 'yellow' },
+                { icon: '📝', label: 'Sintomas Registrados', value: 1, color: 'red' }
+            ],
+            medico: [
+                { icon: '👥', label: 'Pacientes Ativos', value: 25, color: 'blue' },
+                { icon: '📅', label: 'Consultas Hoje', value: 8, color: 'green' },
+                { icon: '💊', label: 'Prescrições Ativas', value: 42, color: 'yellow' },
+                { icon: '⚠️', label: 'Alertas Críticos', value: 3, color: 'red' }
+            ],
+            cuidador: [
+                { icon: '👥', label: 'Pacientes Sob Cuidado', value: 5, color: 'blue' },
+                { icon: '✅', label: 'Tarefas Concluídas', value: 12, color: 'green' },
+                { icon: '⏰', label: 'Lembretes Pendentes', value: 7, color: 'yellow' },
+                { icon: '🚨', label: 'Alertas Urgentes', value: 1, color: 'red' }
+            ]
+        };
+
+        // Global state
+        let currentUser = {
+            role: null,
+            name: null,
+            id: null,
+            isLoggedIn: false,
+            profile: {}
+        };
+
+        let currentSection = 'dashboard';
+
+        // Validation functions
+        function validateEmail(email) {
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            return emailRegex.test(email);
+        }
+
+        function validatePassword(password) {
+            const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)[a-zA-Z\d@$!%*?&]{8,}$/;
+            return passwordRegex.test(password);
+        }
+
+        function showValidationError(fieldId, message) {
+            const field = document.getElementById(fieldId);
+            const errorDiv = document.getElementById(fieldId + '-error');
+            const successDiv = document.getElementById(fieldId + '-success');
+            
+            if (field) {
+                field.classList.add('input-invalid');
+                field.classList.remove('input-valid');
+            }
+            
+            if (errorDiv) {
+                errorDiv.textContent = message;
+                errorDiv.classList.remove('hidden');
+            }
+            if (successDiv) {
+                successDiv.classList.add('hidden');
+            }
+        }
+
+        function showValidationSuccess(fieldId, message) {
+            const field = document.getElementById(fieldId);
+            const errorDiv = document.getElementById(fieldId + '-error');
+            const successDiv = document.getElementById(fieldId + '-success');
+            
+            if (field) {
+                field.classList.add('input-valid');
+                field.classList.remove('input-invalid');
+            }
+            
+            if (successDiv) {
+                successDiv.textContent = message;
+                successDiv.classList.remove('hidden');
+            }
+            if (errorDiv) {
+                errorDiv.classList.add('hidden');
+            }
+        }
+
+        // Authentication functions
+        function showLoginForm() {
+            document.getElementById('login-form').classList.remove('hidden');
+            document.getElementById('register-form').classList.add('hidden');
+        }
+
+        function showRegisterForm() {
+            document.getElementById('login-form').classList.add('hidden');
+            document.getElementById('register-form').classList.remove('hidden');
+        }
+
+        function handleRoleChange() {
+            const role = document.getElementById('register-role').value;
+            
+            // Hide all role-specific fields
+            document.getElementById('medico-fields').classList.add('hidden');
+            document.getElementById('paciente-fields').classList.add('hidden');
+            document.getElementById('cuidador-fields').classList.add('hidden');
+            
+            // Show relevant fields based on role
+            if (role === 'medico') {
+                document.getElementById('medico-fields').classList.remove('hidden');
+            } else if (role === 'paciente') {
+                document.getElementById('paciente-fields').classList.remove('hidden');
+            } else if (role === 'cuidador') {
+                document.getElementById('cuidador-fields').classList.remove('hidden');
+            }
+        }
+
+        function handleDeficiencyChange() {
+            const deficiencyCheckboxes = [
+                'sindrome-down', 'deficiencia-visual', 'deficiencia-auditiva', 
+                'deficiencia-motora', 'deficiencia-intelectual', 'autismo', 
+                'deficiencia-multipla', 'outras-deficiencias'
+            ];
+            
+            const fields = document.getElementById('deficiency-fields');
+            const outrasField = document.getElementById('outras-deficiencias-field');
+            const outrasCheckbox = document.getElementById('outras-deficiencias');
+            
+            // Verifica se alguma deficiência foi selecionada
+            const hasDeficiency = deficiencyCheckboxes.some(id => 
+                document.getElementById(id).checked
+            );
+            
+            if (hasDeficiency) {
+                fields.classList.remove('hidden');
+            } else {
+                fields.classList.add('hidden');
+            }
+            
+            // Mostra/esconde campo de outras deficiências
+            if (outrasCheckbox.checked) {
+                outrasField.classList.remove('hidden');
+            } else {
+                outrasField.classList.add('hidden');
+            }
+        }
+
+        function handleLogin(event) {
+            event.preventDefault();
+            
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            const role = document.getElementById('login-role').value;
+            
+            // Basic validation
+            if (!validateEmail(email)) {
+                showValidationError('login-email', 'Por favor, insira um email válido');
+                return;
+            }
+            
+            if (password.length < 6) {
+                showValidationError('login-password', 'Senha deve ter pelo menos 6 caracteres');
+                return;
+            }
+            
+            if (!role) {
+                alert('Por favor, selecione o tipo de usuário');
+                return;
+            }
+            
+            // Set user data
+            currentUser = {
+                role: role,
+                name: email.split('@')[0],
+                id: 'user_' + Date.now(),
+                isLoggedIn: true,
+                profile: { email: email }
+            };
+            
+            // Show main app
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('main-app').classList.remove('hidden');
+            
+            // Update UI based on user
+            updateUserInterface();
+        }
+
+        function handleRegister(event) {
+            event.preventDefault();
+            
+            const name = document.getElementById('register-name').value;
+            const email = document.getElementById('register-email').value;
+            const password = document.getElementById('register-password').value;
+            const passwordConfirm = document.getElementById('register-password-confirm').value;
+            const role = document.getElementById('register-role').value;
+            
+            // Validation
+            if (!name.trim()) {
+                alert('Por favor, insira seu nome completo');
+                return;
+            }
+            
+            if (!validateEmail(email)) {
+                showValidationError('register-email', 'Por favor, insira um email válido');
+                return;
+            }
+            
+            if (!validatePassword(password)) {
+                showValidationError('register-password', 'Senha deve ter pelo menos 8 caracteres, incluindo maiúscula, minúscula e número');
+                return;
+            }
+            
+            if (password !== passwordConfirm) {
+                showValidationError('register-password-confirm', 'As senhas não coincidem');
+                return;
+            }
+            
+            if (!role) {
+                alert('Por favor, selecione o tipo de usuário');
+                return;
+            }
+            
+            // Set user data
+            currentUser = {
+                role: role,
+                name: name,
+                id: 'user_' + Date.now(),
+                isLoggedIn: true,
+                profile: { email: email, name: name }
+            };
+            
+            // Show main app
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('main-app').classList.remove('hidden');
+            
+            // Update UI based on user
+            updateUserInterface();
+        }
+
+        function logout() {
+            currentUser = {
+                role: null,
+                name: null,
+                id: null,
+                isLoggedIn: false,
+                profile: {}
+            };
+            
+            document.getElementById('main-app').classList.add('hidden');
+            document.getElementById('auth-screen').classList.remove('hidden');
+            showLoginForm();
+        }
+
+        // UI Update functions
+        function updateUserInterface() {
+            if (!currentUser.isLoggedIn) return;
+            
+            // Update user info in sidebar
+            const userName = document.getElementById('sidebar-user-name');
+            const userRole = document.getElementById('sidebar-user-role');
+            const userAvatar = document.getElementById('sidebar-user-avatar');
+            
+            if (userName) userName.textContent = currentUser.name || 'Usuário';
+            if (userRole) userRole.textContent = getRoleDisplayName(currentUser.role);
+            if (userAvatar) {
+                const initials = (currentUser.name || 'U').charAt(0).toUpperCase();
+                userAvatar.innerHTML = `<span class="text-white text-sm font-medium">${initials}</span>`;
+            }
+            
+            // Update profile section
+            const profileName = document.getElementById('profile-name');
+            const profileEmail = document.getElementById('profile-email');
+            const profileRole = document.getElementById('profile-role');
+            
+            if (profileName) profileName.textContent = currentUser.name || 'Usuário';
+            if (profileEmail) profileEmail.textContent = currentUser.profile.email || 'usuario@email.com';
+            if (profileRole) profileRole.textContent = getRoleDisplayName(currentUser.role);
+            
+            // Build sidebar navigation
+            buildSidebarNavigation(currentUser.role);
+            
+            // Build dashboard stats
+            buildDashboardStats(currentUser.role);
+            
+            // Show dashboard by default
+            showSection('dashboard');
+        }
+
+        function getRoleDisplayName(role) {
+            const roleNames = {
+                'paciente': 'Paciente',
+                'medico': 'Médico',
+                'cuidador': 'Cuidador'
+            };
+            return roleNames[role] || 'Usuário';
+        }
+
+        function buildSidebarNavigation(userRole) {
+            const navigation = document.getElementById('sidebar-navigation');
+            if (!navigation) return;
+            
+            const navItems = sidebarConfig[userRole] || sidebarConfig.paciente;
+            
+            navigation.innerHTML = navItems.map(item => `
+                <button onclick="showSection('${item.section}')" 
+                        data-section="${item.section}"
+                        class="sidebar-nav-item w-full flex items-center space-x-3 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-lg transition-colors ${item.section === 'dashboard' ? 'active' : ''}">
+                    <span class="text-lg">${item.icon}</span>
+                    <span class="font-medium">${item.label}</span>
+                </button>
+            `).join('');
+        }
+
+        function buildDashboardStats(userRole) {
+            const container = document.getElementById('dashboard-stats');
+            if (!container) return;
+            
+            const stats = dashboardStatsConfig[userRole] || dashboardStatsConfig.paciente;
+            const colorClasses = {
+                blue: 'bg-blue-100 text-blue-600',
+                green: 'bg-green-100 text-green-600',
+                yellow: 'bg-yellow-100 text-yellow-600',
+                red: 'bg-red-100 text-red-600'
+            };
+            
+            container.innerHTML = stats.map(stat => `
+                <div class="bg-white p-6 rounded-lg shadow card-hover">
+                    <div class="flex items-center">
+                        <div class="p-2 ${colorClasses[stat.color]} rounded-lg">
+                            <span class="text-2xl">${stat.icon}</span>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm font-medium text-gray-600">${stat.label}</p>
+                            <p class="text-2xl font-bold text-gray-900">${stat.value}</p>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Navigation functions
+        function showSection(sectionName) {
+            // Hide all sections
+            document.querySelectorAll('.section').forEach(section => {
+                section.classList.add('hidden');
+            });
+
+            // Show selected section
+            const targetSection = document.getElementById(sectionName + '-section');
+            if (targetSection) {
+                targetSection.classList.remove('hidden');
+                targetSection.classList.add('fade-in');
+            }
+
+            // Update sidebar navigation
+            document.querySelectorAll('.sidebar-nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+
+            const activeItem = document.querySelector(`[data-section="${sectionName}"]`);
+            if (activeItem) {
+                activeItem.classList.add('active');
+            }
+
+            // Update page title
+            const pageTitles = {
+                dashboard: { title: 'Dashboard', subtitle: 'Visão geral da sua plataforma de cuidados' },
+                profile: { title: 'Meu Perfil', subtitle: 'Gerencie suas informações pessoais e configurações' },
+                patients: { title: 'Gestão de Pacientes', subtitle: 'Gerencie informações clínicas e histórico médico' },
+                appointments: { title: 'Agenda de Consultas', subtitle: 'Gerencie agendamentos e histórico de consultas' },
+                medications: { title: 'Gestão de Medicamentos', subtitle: 'Controle de estoque e prescrições' },
+                reports: { title: 'Relatórios e Sintomas', subtitle: 'Acompanhe sintomas e gere relatórios médicos' },
+                education: { title: 'Educação em Saúde', subtitle: 'Aprenda mais sobre sua condição e como cuidar melhor da sua saúde' }
+            };
+
+            const titleConfig = pageTitles[sectionName];
+            if (titleConfig) {
+                const pageTitle = document.getElementById('page-title');
+                const pageSubtitle = document.getElementById('page-subtitle');
+                if (pageTitle) pageTitle.textContent = titleConfig.title;
+                if (pageSubtitle) pageSubtitle.textContent = titleConfig.subtitle;
+            }
+
+            currentSection = sectionName;
+        }
+
+        // Modal functions
+        function showSupportModal() {
+            const modal = document.getElementById('support-modal');
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeSupportModal() {
+            const modal = document.getElementById('support-modal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function showSettingsModal() {
+            const modal = document.getElementById('settings-modal');
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeSettingsModal() {
+            const modal = document.getElementById('settings-modal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        // Event listeners
+        document.addEventListener('DOMContentLoaded', function() {
+            // Login form
+            const loginForm = document.getElementById('login-form-element');
+            if (loginForm) {
+                loginForm.addEventListener('submit', handleLogin);
+            }
+
+            // Register form
+            const registerForm = document.getElementById('register-form-element');
+            if (registerForm) {
+                registerForm.addEventListener('submit', handleRegister);
+            }
+
+            // Real-time validation for register form
+            const registerEmail = document.getElementById('register-email');
+            if (registerEmail) {
+                registerEmail.addEventListener('blur', function() {
+                    if (this.value && validateEmail(this.value)) {
+                        showValidationSuccess('register-email', '✓ Email válido');
+                    } else if (this.value) {
+                        showValidationError('register-email', 'Por favor, insira um email válido');
+                    }
+                });
+            }
+
+            const registerPassword = document.getElementById('register-password');
+            if (registerPassword) {
+                registerPassword.addEventListener('blur', function() {
+                    if (this.value && validatePassword(this.value)) {
+                        showValidationSuccess('register-password', '✓ Senha forte');
+                    } else if (this.value) {
+                        showValidationError('register-password', 'Senha deve ter pelo menos 8 caracteres, incluindo maiúscula, minúscula e número');
+                    }
+                });
+            }
+
+            const registerPasswordConfirm = document.getElementById('register-password-confirm');
+            if (registerPasswordConfirm) {
+                registerPasswordConfirm.addEventListener('blur', function() {
+                    const password = document.getElementById('register-password').value;
+                    if (this.value && this.value === password) {
+                        showValidationSuccess('register-password-confirm', '✓ Senhas coincidem');
+                    } else if (this.value) {
+                        showValidationError('register-password-confirm', 'As senhas não coincidem');
+                    }
+                });
+            }
+
+            // Initialize SDK if available
+            if (window.dataSdk) {
+                const dataHandler = {
+                    onDataChanged(data) {
+                        console.log('Data updated:', data);
+                    }
+                };
+                
+                window.dataSdk.init(dataHandler).then(result => {
+                    if (result.isOk) {
+                        console.log('Data SDK initialized successfully');
+                    } else {
+                        console.error('Failed to initialize Data SDK');
+                    }
+                }).catch(error => {
+                    console.error('Error initializing Data SDK:', error);
+                });
+            }
+        });
+    </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'991a194e167df1f2',t:'MTc2MDk3OTkxNC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
